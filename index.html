@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>[ התראת מערכת ]</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&family=Fira+Code:wght@400;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            min-height: 100vh;
+            font-family: 'Fira Code', 'VT323', monospace;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Matrix rain effect */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        /* Scanlines */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* CRT flicker */
+        .crt-flicker {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(18, 16, 16, 0);
+            pointer-events: none;
+            z-index: 99;
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.27861; }
+            5% { opacity: 0.34769; }
+            10% { opacity: 0.23604; }
+            15% { opacity: 0.90626; }
+            20% { opacity: 0.18128; }
+            25% { opacity: 0.83891; }
+            30% { opacity: 0.65583; }
+            35% { opacity: 0.67807; }
+            40% { opacity: 0.26559; }
+            45% { opacity: 0.84693; }
+            50% { opacity: 0.96019; }
+            55% { opacity: 0.08594; }
+            60% { opacity: 0.20313; }
+            65% { opacity: 0.71988; }
+            70% { opacity: 0.53455; }
+            75% { opacity: 0.37288; }
+            80% { opacity: 0.71428; }
+            85% { opacity: 0.70419; }
+            90% { opacity: 0.7003; }
+            95% { opacity: 0.36108; }
+            100% { opacity: 0.24387; }
+        }
+
+        /* Main container */
+        .terminal {
+            position: relative;
+            z-index: 10;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Terminal window */
+        .terminal-window {
+            background: rgba(0, 20, 0, 0.85);
+            border: 2px solid #0f0;
+            border-radius: 10px;
+            box-shadow:
+                0 0 20px rgba(0, 255, 0, 0.3),
+                0 0 40px rgba(0, 255, 0, 0.2),
+                0 0 60px rgba(0, 255, 0, 0.1),
+                inset 0 0 60px rgba(0, 255, 0, 0.05);
+            overflow: hidden;
+        }
+
+        /* Terminal header */
+        .terminal-header {
+            background: linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 100%);
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #0f0;
+        }
+
+        .terminal-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .btn-red { background: #ff5f56; }
+        .btn-yellow { background: #ffbd2e; }
+        .btn-green { background: #27ca3f; }
+
+        .terminal-title {
+            flex: 1;
+            text-align: center;
+            color: #0f0;
+            font-size: 14px;
+            text-shadow: 0 0 10px #0f0;
+        }
+
+        /* Terminal body */
+        .terminal-body {
+            padding: 30px;
+            min-height: 400px;
+        }
+
+        .line {
+            color: #0f0;
+            margin-bottom: 10px;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+            text-shadow: 0 0 5px #0f0;
+        }
+
+        .prompt {
+            color: #00ff88;
+        }
+
+        .command {
+            color: #fff;
+        }
+
+        .success {
+            color: #0f0;
+        }
+
+        .warning {
+            color: #ff0;
+        }
+
+        .error {
+            color: #f00;
+        }
+
+        .highlight {
+            color: #0ff;
+            text-shadow: 0 0 10px #0ff, 0 0 20px #0ff;
+        }
+
+        /* Main message */
+        .main-message {
+            font-size: 2.5em;
+            color: #0f0;
+            text-align: center;
+            margin: 40px 0;
+            padding: 30px;
+            border: 2px solid #0f0;
+            background: rgba(0, 255, 0, 0.05);
+            text-shadow:
+                0 0 10px #0f0,
+                0 0 20px #0f0,
+                0 0 30px #0f0,
+                0 0 40px #0f0;
+            animation: pulse 2s ease-in-out infinite, glitch 3s infinite;
+            position: relative;
+            font-family: 'VT323', monospace;
+        }
+
+        .main-message::before,
+        .main-message::after {
+            content: 'מחר יש קבוצה להביא ביג בוק';
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            right: 30px;
+            overflow: hidden;
+        }
+
+        .main-message::before {
+            color: #f00;
+            animation: glitch-1 2s infinite linear alternate-reverse;
+            clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+        }
+
+        .main-message::after {
+            color: #0ff;
+            animation: glitch-2 3s infinite linear alternate-reverse;
+            clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.02); }
+        }
+
+        @keyframes glitch {
+            0%, 90%, 100% { transform: translate(0); }
+            91% { transform: translate(-2px, 1px); }
+            92% { transform: translate(2px, -1px); }
+            93% { transform: translate(-1px, 2px); }
+            94% { transform: translate(1px, -2px); }
+        }
+
+        @keyframes glitch-1 {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(-3px, 3px); }
+            40% { transform: translate(3px, -3px); }
+            60% { transform: translate(-3px, -3px); }
+            80% { transform: translate(3px, 3px); }
+        }
+
+        @keyframes glitch-2 {
+            0%, 100% { transform: translate(0); }
+            20% { transform: translate(3px, -3px); }
+            40% { transform: translate(-3px, 3px); }
+            60% { transform: translate(3px, 3px); }
+            80% { transform: translate(-3px, -3px); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Blinking cursor */
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: #0f0;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* ASCII art */
+        .ascii-art {
+            color: #0f0;
+            font-size: 8px;
+            line-height: 1;
+            text-align: center;
+            margin: 20px 0;
+            text-shadow: 0 0 5px #0f0;
+            white-space: pre;
+            direction: ltr;
+        }
+
+        /* Progress bar */
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .progress-label {
+            color: #0f0;
+            margin-bottom: 5px;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: #001100;
+            border: 1px solid #0f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #004400, #00ff00);
+            width: 0;
+            animation: fill 3s ease-out forwards 2s;
+            box-shadow: 0 0 10px #0f0;
+        }
+
+        @keyframes fill {
+            to { width: 100%; }
+        }
+
+        /* Countdown */
+        .countdown {
+            text-align: center;
+            color: #ff0;
+            font-size: 1.5em;
+            margin-top: 20px;
+            text-shadow: 0 0 10px #ff0;
+        }
+
+        .countdown-number {
+            font-size: 2em;
+            color: #0ff;
+            text-shadow: 0 0 20px #0ff;
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #0f0;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #0f0;
+            animation: float 10s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Alert icon */
+        .alert-icon {
+            text-align: center;
+            font-size: 4em;
+            color: #ff0;
+            animation: alertPulse 0.5s infinite alternate;
+            text-shadow: 0 0 20px #ff0, 0 0 40px #ff0;
+        }
+
+        @keyframes alertPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        /* Delay classes */
+        .delay-1 { animation-delay: 0.5s; }
+        .delay-2 { animation-delay: 1s; }
+        .delay-3 { animation-delay: 1.5s; }
+        .delay-4 { animation-delay: 2s; }
+        .delay-5 { animation-delay: 2.5s; }
+        .delay-6 { animation-delay: 3s; }
+        .delay-7 { animation-delay: 3.5s; }
+        .delay-8 { animation-delay: 4s; }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+
+            .terminal {
+                padding: 15px 10px;
+                min-height: auto;
+            }
+
+            .terminal-window {
+                border-radius: 8px;
+            }
+
+            .terminal-header {
+                padding: 8px 12px;
+            }
+
+            .terminal-title {
+                font-size: 10px;
+            }
+
+            .terminal-body {
+                padding: 15px;
+                min-height: auto;
+            }
+
+            .line {
+                font-size: 11px;
+                margin-bottom: 8px;
+                word-break: break-word;
+            }
+
+            /* Hide ASCII art on mobile - replace with simpler version */
+            .ascii-art {
+                font-size: 4px;
+                margin: 15px 0;
+                overflow-x: auto;
+            }
+
+            .alert-icon {
+                font-size: 3em;
+            }
+
+            .main-message {
+                font-size: 1.4em;
+                padding: 20px 15px;
+                margin: 25px 0;
+                line-height: 1.4;
+            }
+
+            .main-message::before,
+            .main-message::after {
+                top: 20px;
+                left: 15px;
+                right: 15px;
+            }
+
+            .progress-container {
+                margin: 15px 0;
+            }
+
+            .progress-label {
+                font-size: 11px;
+            }
+
+            .progress-bar {
+                height: 15px;
+            }
+
+            .countdown {
+                font-size: 1.1em;
+                margin-top: 15px;
+            }
+
+            .countdown-number {
+                font-size: 1.5em;
+            }
+
+            .highlight {
+                font-size: 10px;
+                display: block;
+                line-height: 1.5;
+            }
+
+            .cursor {
+                width: 8px;
+                height: 16px;
+            }
+
+            /* Reduce particles on mobile for performance */
+            .particle {
+                width: 3px;
+                height: 3px;
+            }
+        }
+
+        /* Extra small screens */
+        @media (max-width: 380px) {
+            .terminal-title {
+                font-size: 8px;
+            }
+
+            .ascii-art {
+                display: none;
+            }
+
+            .ascii-art-mobile {
+                display: block;
+                color: #0f0;
+                font-size: 1.5em;
+                text-align: center;
+                margin: 15px 0;
+                text-shadow: 0 0 10px #0f0;
+                font-family: 'VT323', monospace;
+            }
+
+            .main-message {
+                font-size: 1.2em;
+                padding: 15px 10px;
+            }
+
+            .line {
+                font-size: 10px;
+            }
+
+            .highlight {
+                font-size: 9px;
+            }
+        }
+
+        /* Hide mobile-only elements by default */
+        .ascii-art-mobile {
+            display: none;
+        }
+
+        @media (max-width: 380px) {
+            .ascii-art-mobile {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas class="matrix-bg" id="matrix"></canvas>
+    <div class="scanlines"></div>
+    <div class="crt-flicker"></div>
+
+    <div class="particles" id="particles"></div>
+
+    <div class="terminal">
+        <div class="terminal-window">
+            <div class="terminal-header">
+                <div class="terminal-btn btn-red"></div>
+                <div class="terminal-btn btn-yellow"></div>
+                <div class="terminal-btn btn-green"></div>
+                <div class="terminal-title">root@big-book-system:~# התראה דחופה</div>
+            </div>
+            <div class="terminal-body">
+                <div class="line delay-1">
+                    <span class="prompt">[מערכת]</span> מאתחל חיבור מאובטח...
+                </div>
+                <div class="line delay-2">
+                    <span class="success">✓</span> חיבור נוצר: 127.0.0.1:443
+                </div>
+                <div class="line delay-3">
+                    <span class="prompt">[פענוח]</span> מפענח הודעה סודית...
+                </div>
+                <div class="line delay-4">
+                    <span class="success">✓</span> פענוח RSA-4096 הושלם
+                </div>
+                <div class="line delay-5">
+                    <span class="warning">⚠ שידור נכנס ⚠</span>
+                </div>
+
+                <div class="ascii-art delay-6">
+ ██████╗ ██╗ ██████╗     ██████╗  ██████╗  ██████╗ ██╗  ██╗
+ ██╔══██╗██║██╔════╝     ██╔══██╗██╔═══██╗██╔═══██╗██║ ██╔╝
+ ██████╔╝██║██║  ███╗    ██████╔╝██║   ██║██║   ██║█████╔╝
+ ██╔══██╗██║██║   ██║    ██╔══██╗██║   ██║██║   ██║██╔═██╗
+ ██████╔╝██║╚██████╔╝    ██████╔╝╚██████╔╝╚██████╔╝██║  ██╗
+ ╚═════╝ ╚═╝ ╚═════╝     ╚═════╝  ╚═════╝  ╚═════╝ ╚═╝  ╚═╝
+                </div>
+                <div class="ascii-art-mobile delay-6">[ ביג בוק ]</div>
+
+                <div class="main-message delay-7">
+                    מחר יש קבוצה להביא ביג בוק
+                </div>
+
+                <div class="progress-container delay-8">
+                    <div class="progress-label">[טוען פרמטרים למשימה...]</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="countdown delay-8">
+                    ספירה לאחור: <span class="countdown-number" id="countdown">--:--:--</span>
+                </div>
+
+                <div class="line delay-8" style="margin-top: 20px; text-align: center;">
+                    <span class="cursor"></span>
+                    <span class="highlight">סטטוס: מאושר | עדיפות: מקסימלית</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Detect mobile for performance optimizations
+        const isMobile = window.innerWidth <= 768;
+
+        // Matrix rain effect
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const chars = 'אבגדהוזחטיכלמנסעפצקרשת0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%^&*';
+        const fontSize = isMobile ? 12 : 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#0f0';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const char = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        // Slower matrix on mobile for better performance
+        setInterval(drawMatrix, isMobile ? 80 : 50);
+
+        // Create floating particles (fewer on mobile for performance)
+        const particlesContainer = document.getElementById('particles');
+        const particleCount = isMobile ? 15 : 30;
+        for (let i = 0; i < particleCount; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 10 + 's';
+            particle.style.animationDuration = (5 + Math.random() * 10) + 's';
+            particlesContainer.appendChild(particle);
+        }
+
+        // Countdown timer (to tomorrow at 20:00)
+        function updateCountdown() {
+            const now = new Date();
+            const target = new Date(now);
+            target.setDate(target.getDate() + 1);
+            target.setHours(20, 0, 0, 0);
+
+            const diff = target - now;
+
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('countdown').textContent =
+                String(hours).padStart(2, '0') + ':' +
+                String(minutes).padStart(2, '0') + ':' +
+                String(seconds).padStart(2, '0');
+        }
+
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // Window resize handler
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Random glitch effect
+        setInterval(() => {
+            if (Math.random() > 0.95) {
+                document.body.style.transform = `translate(${Math.random() * 4 - 2}px, ${Math.random() * 4 - 2}px)`;
+                setTimeout(() => {
+                    document.body.style.transform = 'translate(0, 0)';
+                }, 50);
+            }
+        }, 100);
+    </script>
+</body>
+</html>
